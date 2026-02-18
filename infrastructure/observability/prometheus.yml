@@ -1,0 +1,50 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # ─── Spring Boot Actuator Endpoints ─────────────
+  # Targets use Docker Compose SERVICE NAMES (not container_name)
+  # so Prometheus can reach them inside the smart-airport-network.
+
+  - job_name: 'gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['gateway:8080']
+        labels:
+          service: gateway
+
+  - job_name: 'matching-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['matching-service:8081']
+        labels:
+          service: matching-service
+
+  - job_name: 'trip-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['trip-service:8082']
+        labels:
+          service: trip-service
+
+  - job_name: 'pricing-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['pricing-service:8083']
+        labels:
+          service: pricing-service
+
+  - job_name: 'geospatial-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['geospatial-service:8084']
+        labels:
+          service: geospatial-service
+
+  - job_name: 'realtime-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['realtime-service:8085']
+        labels:
+          service: realtime-service

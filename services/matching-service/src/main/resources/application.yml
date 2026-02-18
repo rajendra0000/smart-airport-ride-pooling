@@ -1,0 +1,64 @@
+server:
+  port: 8081
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: matching-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/rides_db
+    username: ${DB_USER:user}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.spatial.dialect.postgis.PostgisPG10Dialect
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: matching-service-group
+      auto-offset-reset: earliest
+
+# Redisson configuration
+redisson:
+  address: redis://${REDIS_HOST:localhost}:6379
+
+# Matching engine settings
+matching:
+  batch-interval-ms: 30000
+  lock-wait-ms: 500
+  lock-lease-ms: 20000
+  h3-resolution: 9
+  k-ring-distance: 1
+
+# Actuator & Observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: 1.0
+    enabled: true
+  otlp:
+    tracing:
+      endpoint: http://${JAEGER_HOST:localhost}:4318/v1/traces
+
+springdoc:
+  packages-to-scan: com.smartairport.matching.controller
+  api-docs:
+    path: /v3/api-docs

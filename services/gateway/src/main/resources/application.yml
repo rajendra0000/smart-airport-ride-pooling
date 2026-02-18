@@ -1,0 +1,126 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      routes:
+        # ── 1. Direct API Routes (Keeps your curl commands working) ──
+        - id: matching-api
+          uri: http://${MATCHING_HOST:localhost}:8081
+          predicates:
+            - Path=/v1/rides/match/**
+        - id: trip-api
+          uri: http://${TRIP_HOST:localhost}:8082
+          predicates:
+            - Path=/v1/rides/**
+        - id: pricing-api
+          uri: http://${PRICING_HOST:localhost}:8083
+          predicates:
+            - Path=/v1/pricing/**
+        - id: geospatial-api
+          uri: http://${GEOSPATIAL_HOST:localhost}:8084
+          predicates:
+            - Path=/v1/drivers/**
+        - id: realtime-api
+          uri: http://${REALTIME_HOST:localhost}:8085
+          predicates:
+            - Path=/v1/ws/**
+
+        # ── 2. Swagger Support Routes (Fixes "Try it out" 404s) ──
+        # These routes handle BOTH documentation calls (/trip-service/v3/api-docs)
+        # AND execution calls (/trip-service/v1/rides) by stripping the prefix.
+        - id: trip-service-all
+          uri: http://${TRIP_HOST:localhost}:8082
+          predicates:
+            - Path=/trip-service/**
+          filters:
+            - RewritePath=/trip-service(?<segment>.*), $\{segment}
+
+        - id: matching-service-all
+          uri: http://${MATCHING_HOST:localhost}:8081
+          predicates:
+            - Path=/matching-service/**
+          filters:
+            - RewritePath=/matching-service(?<segment>.*), $\{segment}
+
+        - id: pricing-service-all
+          uri: http://${PRICING_HOST:localhost}:8083
+          predicates:
+            - Path=/pricing-service/**
+          filters:
+            - RewritePath=/pricing-service(?<segment>.*), $\{segment}
+
+        - id: geospatial-service-all
+          uri: http://${GEOSPATIAL_HOST:localhost}:8084
+          predicates:
+            - Path=/geospatial-service/**
+          filters:
+            - RewritePath=/geospatial-service(?<segment>.*), $\{segment}
+
+        - id: realtime-service-all
+          uri: http://${REALTIME_HOST:localhost}:8085
+          predicates:
+            - Path=/realtime-service/**
+          filters:
+            - RewritePath=/realtime-service(?<segment>.*), $\{segment}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+
+# Gateway configuration
+gateway:
+  rate-limit:
+    requests-per-second: 10
+    burst-capacity: 20
+  jwt:
+    algorithm: RS256
+  idempotency:
+    ttl-seconds: 86400
+
+# Actuator & Observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: 1.0
+    enabled: true
+  otlp:
+    tracing:
+      endpoint: http://${JAEGER_HOST:localhost}:4318/v1/traces
+
+# ── Centralized Swagger UI ──────────────────
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true          # FIXED: Must be true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true          # FIXED: Must be true
+    use-root-path: true    # Critical for Docker routing
+    urls:
+      - name: Trip Service
+        url: /trip-service/v3/api-docs
+      - name: Matching Service
+        url: /matching-service/v3/api-docs
+      - name: Pricing Service
+        url: /pricing-service/v3/api-docs
+      - name: Geospatial Service
+        url: /geospatial-service/v3/api-docs
+      - name: Realtime Service
+        url: /realtime-service/v3/api-docs
